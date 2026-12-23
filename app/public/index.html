@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>FinLedger AI</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; background: #f7f9fc; color: #1a202c; }
+    .card { background: #fff; padding: 1.25rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 1rem; }
+    input, select, button { padding: 0.5rem; margin: 0.25rem 0; border-radius: 6px; border: 1px solid #cbd5e0; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    .error { background: #fee2e2; color: #991b1b; padding: 0.75rem; border-radius: 6px; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body>
+  <h1>FinLedger AI</h1>
+  <div id="error-banner" class="error" hidden></div>
+
+  <div id="login-card" class="card">
+    <h2>Sign In</h2>
+    <input id="email" type="email" placeholder="Email" value="alice@finledger.test" />
+    <input id="password" type="password" placeholder="Password" value="Alice@123" />
+    <button id="login-btn">Login</button>
+  </div>
+
+  <div id="dashboard" hidden>
+    <div class="card">
+      <h2>Account Summary</h2>
+      <p>Welcome, <strong id="user-name"></strong> (<span id="user-role"></span>)</p>
+      <p>Balance: <strong id="user-balance">$0.00</strong></p>
+    </div>
+
+    <div class="card">
+      <h2>Send Transfer</h2>
+      <input id="receiver-email" type="email" placeholder="Receiver email" value="bob@finledger.test" />
+      <input id="amount-cents" type="number" placeholder="Amount (cents)" value="2500" />
+      <select id="currency"><option value="USD">USD</option><option value="EUR">EUR</option><option value="INR">INR</option></select>
+      <input id="reference" type="text" placeholder="Reference" value="Invoice 101" />
+      <button id="risk-btn" type="button">Check AI Risk</button>
+      <button id="send-btn" type="button">Send Transfer</button>
+      <p id="risk-result"></p>
+    </div>
+
+    <div class="card">
+      <h2>Recent Transfers</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Reference</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody id="transfers-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const errEl = document.getElementById("error-banner");
+    const showError = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
+    const clearError = () => { errEl.textContent = ""; errEl.hidden = true; };
+
+    let authToken = localStorage.getItem("finledger_token") || "";
+
+    async function loadDashboard() {
+      clearError();
+      const meRes = await fetch("/api/accounts/me", { headers: { Authorization: `Bearer ${authToken}` } });
+      if (!meRes.ok) { showError(`Failed to load account (${meRes.status})`); return; }
+      const me = await meRes.json();
+
+      document.getElementById("login-card").hidden = true;
+      document.getElementById("dashboard").hidden = false;
+      document.getElementById("user-name").textContent = me.name;
+      document.getElementById("user-role").textContent = me.role;
+      document.getElementById("user-balance").textContent = `$${(me.balance_cents / 100).toFixed(2)}`;
+
+      const listRes = await fetch("/api/transfers", { headers: { Authorization: `Bearer ${authToken}` } });
+      if (!listRes.ok) { showError(`Failed to load transfers (${listRes.status})`); return; }
+      const transfers = await listRes.json();
+      document.getElementById("transfers-body").innerHTML = transfers
+        .map(t => `<tr><td>${t.id}</td><td>${t.reference}</td><td>${(t.amount_cents / 100).toFixed(2)} ${t.currency}</td><td>${t.status}</td></tr>`)
+        .join("");
+    }
+
+    document.getElementById("login-btn").addEventListener("click", async () => {
+      clearError();
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value
+        })
+      });
+      if (!res.ok) { showError(`Login failed (${res.status})`); return; }
+      const data = await res.json();
+      authToken = data.token;
+      localStorage.setItem("finledger_token", authToken);
+      await loadDashboard();
+    });
+
+    document.getElementById("risk-btn").addEventListener("click", async () => {
+      clearError();
+      const res = await fetch("/api/ai/risk-assess", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({
+          amount_cents: Number(document.getElementById("amount-cents").value),
+          currency: document.getElementById("currency").value,
+          reference: document.getElementById("reference").value
+        })
+      });
+      if (!res.ok) { showError(`Risk check failed (${res.status})`); return; }
+      const data = await res.json();
+      document.getElementById("risk-result").textContent = `Risk: ${data.riskLevel.toUpperCase()} (${data.riskScore}) - ${data.recommendation}`;
+    });
+
+    document.getElementById("send-btn").addEventListener("click", async () => {
+      clearError();
+      const res = await fetch("/api/transfers", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+          "Idempotency-Key": crypto.randomUUID()
+        },
+        body: JSON.stringify({
+          receiverEmail: document.getElementById("receiver-email").value,
+          amount_cents: Number(document.getElementById("amount-cents").value),
+          currency: document.getElementById("currency").value,
+          reference: document.getElementById("reference").value
+        })
+      });
+      if (!res.ok) { showError(`Transfer failed (${res.status})`); return; }
+      await loadDashboard();
+    });
+
+    if (authToken) { loadDashboard(); }
+  </script>
+</body>
+</html>

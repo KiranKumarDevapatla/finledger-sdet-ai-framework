@@ -1,0 +1,23 @@
+{
+  "name": "playwright-sdet-ai-capstone",
+  "version": "1.0.0",
+  "description": "Senior SDET & AI Test Automation Capstone around FinLedger AI (Full-Stack REST API + SQLite DB + Web UI)",
+  "type": "module",
+  "scripts": {
+    "start:app": "node app/server.js",
+    "test:api": "npx playwright test --project=api",
+    "test:hybrid": "npx playwright test --project=hybrid",
+    "triage": "node scripts/analyzeFailures.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.63.0",
+    "ajv": "^8.20.0",
+    "dotenv": "^18.0.10"
+  }
+}

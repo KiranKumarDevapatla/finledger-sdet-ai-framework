@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "sender_id",
+    "receiver_id",
+    "amount_cents",
+    "currency",
+    "reference",
+    "note",
+    "created_at",
+    "idempotency_key",
+    "status"
+  ],
+  "properties": {
+    "id": { "type": "integer" },
+    "sender_id": { "type": "integer" },
+    "receiver_id": { "type": "integer" },
+    "amount_cents": { "type": "integer", "minimum": 1 },
+    "currency": { "type": "string", "enum": ["USD", "EUR", "INR"] },
+    "reference": { "type": "string", "minLength": 3 },
+    "note": { "type": "string" },
+    "created_at": { "type": "string" },
+    "idempotency_key": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] }
+  }
+}

@@ -2,6 +2,7 @@ import { test as base , expect} from "@playwright/test";
 import { faker } from "@faker-js/faker";
 import { AuthClient } from "../api/AuthClient.js";
 import { TransfersClient } from "../api/TransfersClient.js";
+import { AiClient } from "../api/AiClient.js";
 
 export const test = base.extend({
   authClient: async ({ request }, use) => {
@@ -12,6 +13,11 @@ export const test = base.extend({
   transferClient: async ({ request }, use) => {
     const transfer_client = new TransfersClient(request);
     await use(transfer_client);
+  },
+
+  aiClient: async({request},use )=>{
+    const ai_client= new AiClient(request);
+    await use(ai_client);
   },
 
   authSession: async ({ authClient }, use) => {
@@ -33,6 +39,9 @@ export const test = base.extend({
     const { token, user } = await login_response.json();
     await use({ token, user });
   },
+
+ 
+
 });
 
 export{expect}

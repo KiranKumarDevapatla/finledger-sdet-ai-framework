@@ -27,7 +27,7 @@ export function classifyFailure(error, logs) {
     return "Auth Failure (401/403)";
   }
   if (
-    /\b(?:500|501|502|503|504|505)\b|\b5\d{2}\b|internal server error|bad gateway|service unavailable|gateway timeout/.test(
+    /(?<!\$)\b50[0-5]\b(?!\.\d{2})|internal server error|bad gateway|service unavailable|gateway timeout/.test(
       text,
     )
   ) {
@@ -179,7 +179,12 @@ async function callGemini(prompt, apiKey) {
     throw new Error(`Gemini API HTTP ${res.status}`);
   }
   const data = await res.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  return parts
+    .filter((part) => !part.thought && typeof part.text === "string")
+    .map((part) => part.text)
+    .join("")
+    .trim();
 }
 
 async function main() {

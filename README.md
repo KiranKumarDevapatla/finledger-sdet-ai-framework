@@ -20,8 +20,8 @@ A full-stack fintech **System Under Test (FinLedger AI)** paired with an end-to-
 
 ```mermaid
 flowchart TD
-    ApiTests["tests/api/*.spec.js (Auth, CRUD, Idempotency/BVA, OWASP, DB & AI Evals)"]
-    HybridTests["tests/hybrid/06_hybrid_api_ui.spec.js (API Seed + waitForResponse + page.route)"]
+    ApiTests["tests/api/ Specs (Auth, CRUD, BVA, OWASP, DB & AI Evals)"]
+    HybridTests["tests/hybrid/06_hybrid_api_ui.spec.js"]
     Fixtures["fixtures/apiFixtures.js (authClient, transferClient, aiClient, authSession)"]
     Pages["pages/DashboardPage.js (UI POM Locators & Actions)"]
     Factory["utils/transferFactory.js (Dynamic Faker Payloads)"]
@@ -52,8 +52,8 @@ flowchart TD
     Pages --> Server
     Perf --> Server
     Server --> DB
-    ApiTests -. results.json .-> Triage
-    HybridTests -. results.json .-> Triage
+    ApiTests -.->|"results.json"| Triage
+    HybridTests -.->|"results.json"| Triage
 ```
 
 ### Key Engineering Patterns
